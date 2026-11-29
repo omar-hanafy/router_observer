@@ -27,13 +27,13 @@ rest to you. `router_observer` turns them into a production-grade pipeline:
 | **Stack inspection** | `observer.currentStack`, `currentRoute`, `stackDepth`, and a broadcast `events` stream |
 | **PII safety** | Argument capture is opt-in and always redacted (tokens, passwords, emails masked by default) |
 | **Crash-proof** | Listener exceptions are reported via `FlutterError.reportError` and never break navigation |
-| **Zero dependencies** | Only the Flutter SDK |
 
 ## Requirements
 
 Flutter **3.47.7 or newer** and Dart **3.13.5 or newer** (below Dart 4).
 Version 2 raises the minimum SDKs; upgrade Flutter before updating the package.
-Existing observer and listener setup remains supported.
+The observer recognizes dialogs and modal bottom sheets from both the Flutter SDK
+and the extracted `material_ui` package.
 Classes implementing `RouteInfo` directly must provide `bool? isCurrent`;
 return `null` when that state is unknown.
 
@@ -41,11 +41,12 @@ return `null` when that state is unknown.
 
 ```yaml
 dependencies:
-  router_observer: ^2.0.0
+  router_observer: ^2.0.1
+  material_ui: ^1.0.0
 ```
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:router_observer/router_observer.dart';
 
 void main() {

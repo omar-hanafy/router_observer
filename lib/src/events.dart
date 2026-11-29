@@ -1,3 +1,6 @@
+/// @docImport 'package:flutter/widgets.dart';
+library;
+
 import 'package:flutter/foundation.dart';
 
 import 'package:router_observer/src/route_info.dart';

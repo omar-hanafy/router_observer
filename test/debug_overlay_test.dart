@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:router_observer/router_observer.dart';
 
 void main() {
@@ -158,6 +158,40 @@ void main() {
       await tester.pump();
       expect(tester.getRect(bubble).left, closeTo(initialLeft - 45, 0.01));
       await gesture.up();
+    });
+
+    testWidgets('clears a detached navigator while the inspector stays open', (
+      tester,
+    ) async {
+      final nested = RouterObserver(navigatorLabel: 'tab');
+      final visible = ValueNotifier(true);
+      addTearDown(visible.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (_, child) =>
+              NavDebugOverlay(observers: [nested], child: child!),
+          home: ValueListenableBuilder<bool>(
+            valueListenable: visible,
+            builder: (_, show, _) => show
+                ? Navigator(
+                    observers: [nested],
+                    onGenerateRoute: (_) => MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: 'first'),
+                      builder: (_) => const SizedBox(),
+                    ),
+                  )
+                : const SizedBox(),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('nav_debug_overlay_bubble')));
+      await tester.pumpAndSettle();
+      expect(find.text('tab: first'), findsOneWidget);
+      visible.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text('tab: '), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await nested.dispose();
     });
 
     testWidgets('close button hides the panel', (tester) async {

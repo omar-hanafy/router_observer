@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:router_observer/router_observer.dart';
 
 MaterialPageRoute<void> _route({RouteSettings? settings}) =>
@@ -54,6 +54,14 @@ void main() {
         isScrollControlled: false,
       );
       expect(defaultNameResolver(sheet), '[bottom-sheet]');
+      expect(defaultNameResolver(_CustomSheet()), '[bottom-sheet]');
+      expect(
+        defaultNameResolver(
+          _CustomSheet(settings: const RouteSettings(name: '/filters')),
+        ),
+        '/filters',
+      );
+      expect(defaultNameResolver(_OtherPopup()), '[popup]');
     });
 
     test('falls back to bracketed runtime type', () {
@@ -69,3 +77,29 @@ void main() {
 }
 
 class _FakeContext extends Fake implements BuildContext {}
+
+class _CustomSheet extends ModalBottomSheetRoute<void> {
+  _CustomSheet({super.settings})
+    : super(builder: (_) => const SizedBox(), isScrollControlled: false);
+}
+
+class _OtherPopup extends PopupRoute<void> {
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => const SizedBox();
+}

@@ -1,4 +1,12 @@
+include: ../analysis_options.yaml
+
 analyzer:
   exclude:
     - build/**
-include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    public_member_api_docs: false
+    comment_references: false
+    prefer_asserts_with_message: false
+    diagnostic_describe_all_properties: false

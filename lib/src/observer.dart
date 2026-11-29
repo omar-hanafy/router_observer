@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:router_observer/src/events.dart';
 import 'package:router_observer/src/listeners/listener.dart';

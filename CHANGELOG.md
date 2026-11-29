@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.1
+
+### Fixes
+
+- Label anonymous `material_ui` modal bottom sheets and their subclasses
+  `[bottom-sheet]` in events, breadcrumbs, and the debug overlay.
+- Refresh the open inspector when Flutter detaches a nested navigator, so its
+  disposed routes disappear from the displayed stack.
+- Use the host Material theme for the inspector in both SDK and `material_ui`
+  apps. The package now depends on `material_ui` and supports the same minimum
+  Flutter and Dart versions.
+
 ## 2.0.0
 
 ### Breaking changes

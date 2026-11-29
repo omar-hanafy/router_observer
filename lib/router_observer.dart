@@ -9,7 +9,7 @@
 /// ## Quick start
 ///
 /// ```dart
-/// import 'package:flutter/material.dart';
+/// import 'package:material_ui/material_ui.dart';
 /// import 'package:router_observer/router_observer.dart';
 ///
 /// void main() {
@@ -23,6 +23,10 @@
 ///   );
 /// }
 /// ```
+///
+/// @docImport 'package:router_observer/src/events.dart';
+/// @docImport 'package:router_observer/src/listeners/listener.dart';
+/// @docImport 'package:router_observer/src/observer.dart';
 library;
 
 export 'src/events.dart';
