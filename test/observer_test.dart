@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:router_observer/router_observer.dart';
 
 class _ThrowingListener implements NavListener {
@@ -150,9 +152,11 @@ void main() {
         settings: const RouterObserverSettings(includePopupRoutes: false),
       );
 
-      showDialog<void>(
-        context: navigatorKey.currentContext!,
-        builder: (_) => const AlertDialog(title: Text('hi')),
+      unawaited(
+        showDialog<void>(
+          context: navigatorKey.currentContext!,
+          builder: (_) => const AlertDialog(title: Text('hi')),
+        ),
       );
       await tester.pumpAndSettle();
       expect(recorder.pushes, isEmpty);
@@ -161,9 +165,11 @@ void main() {
     testWidgets('labels dialogs via the default resolver', (tester) async {
       await pumpApp(tester);
 
-      showDialog<void>(
-        context: navigatorKey.currentContext!,
-        builder: (_) => const AlertDialog(title: Text('hi')),
+      unawaited(
+        showDialog<void>(
+          context: navigatorKey.currentContext!,
+          builder: (_) => const AlertDialog(title: Text('hi')),
+        ),
       );
       await tester.pumpAndSettle();
       expect(recorder.pushes.single.route.name, '[dialog]');

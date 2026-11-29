@@ -1,14 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:router_observer/router_observer.dart';
 import 'package:router_observer_example/main.dart' as example;
 
 const _bubbleKey = ValueKey<String>('nav_debug_overlay_bubble');
 const _panelKey = ValueKey<String>('nav_debug_overlay_panel');
+const _closeKey = ValueKey<String>('nav_debug_overlay_close');
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -43,16 +44,60 @@ void main() {
     expect(example.tabObserver.stackDepth, 2);
     expect(example.tabObserver.currentRoute!.name, 'tab-detail');
 
+    await tester.tap(find.byKey(_bubbleKey));
+    await tester.pumpAndSettle();
+    expect(find.text('root: / / /tabs'), findsOneWidget);
+    expect(find.text('tab:explore: tab-root / tab-detail'), findsOneWidget);
+
+    final tabNavigator = example.tabObserver.navigator!;
+    tabNavigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('root: / / /tabs'), findsOneWidget);
+    expect(find.text('tab:explore: tab-root'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(Row, 'pop'),
+        matching: find.text('[tab:explore] tab-detail'),
+      ),
+      findsOneWidget,
+    );
+    final pop = example.breadcrumbs.entries.whereType<NavPop>().single;
+    expect(pop.navigatorLabel, 'tab:explore');
+    expect(pop.route.name, 'tab-detail');
+    expect(pop.previousRoute!.name, 'tab-root');
+    expect(pop.currentRoute!.name, 'tab-root');
+    expect(pop.stackSnapshot, ['tab-root']);
+
+    // Drive the live navigator while the inspector covers the app controls.
+    unawaited(tabNavigator.push(_route('second-detail')));
+    await tester.pumpAndSettle();
+    expect(find.text('tab:explore: tab-root / second-detail'), findsOneWidget);
+    expect(find.text('root: / / /tabs'), findsOneWidget);
+
     // Pop the outer route while its nested navigator still has a detail route.
     // Reopening must reuse the observer without carrying the destroyed stack.
     example.rootObserver.navigator!.pop();
+    await tester.pumpAndSettle();
+    expect(example.tabObserver.navigator, isNull);
+    expect(example.tabObserver.currentStack, isEmpty);
+    expect(find.text('root: /'), findsOneWidget);
+    expect(find.text('tab:explore: '), findsOneWidget);
+    await tester.tap(find.byKey(_closeKey));
     await tester.pumpAndSettle();
     await _tap(tester, 'Open nested tab navigator');
     expect(example.tabObserver.currentStack.map((route) => route.name), [
       'tab-root',
     ]);
-    example.rootObserver.navigator!.pop();
+    final tabsRoute = ModalRoute.of<Object?>(
+      tester.element(find.text('Nested navigator')),
+    )!;
+    example.rootObserver.navigator!.removeRoute(tabsRoute);
     await tester.pumpAndSettle();
+    final removed = example.breadcrumbs.entries.whereType<NavRemove>().single;
+    expect(removed.navigatorLabel, 'root');
+    expect(removed.route.name, '/tabs');
+    expect(removed.currentRoute!.name, '/');
+    expect(example.tabObserver.currentRoute, isNull);
 
     await _tap(tester, 'Push anonymous route');
     expect(find.text('Anonymous route'), findsOneWidget);
@@ -80,6 +125,7 @@ void main() {
       find.textContaining('[tab:explore] push tab-detail'),
       findsOneWidget,
     );
+    expect(find.textContaining('[tab:explore] pop tab-detail'), findsOneWidget);
     expect(find.textContaining('[root] replace /tabs'), findsOneWidget);
     example.rootObserver.navigator!.pop();
     await tester.pumpAndSettle();
@@ -88,12 +134,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(_panelKey), findsOneWidget);
     expect(find.text('root: /'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey<String>('nav_debug_overlay_close')),
-    );
+    await tester.tap(find.byKey(_closeKey));
     await tester.pumpAndSettle();
     expect(find.byKey(_panelKey), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
+    expect(find.byKey(_bubbleKey), findsNothing);
+    for (final observer in [example.rootObserver, example.tabObserver]) {
+      expect(observer.navigator, isNull);
+      expect(observer.currentStack, isEmpty);
+    }
   });
 
   testWidgets('hidden stack surgery and reset only track visible screens', (
@@ -254,8 +303,14 @@ void main() {
     final observer = RouterObserver();
     final size = ValueNotifier<Size>(const Size(600, 400));
     const areaKey = ValueKey<String>('overlay-test-area');
+    const letterSpacing = 2.75;
     await tester.pumpWidget(
       MaterialApp(
+        theme: ThemeData(
+          textTheme: const TextTheme(
+            bodyMedium: TextStyle(letterSpacing: letterSpacing),
+          ),
+        ),
         home: Align(
           alignment: Alignment.topLeft,
           child: ValueListenableBuilder<Size>(
@@ -297,9 +352,14 @@ void main() {
     await tester.tap(bubble);
     await tester.pumpAndSettle();
     expect(find.byKey(_panelKey), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey<String>('nav_debug_overlay_close')),
+    final heading = tester.widget<RichText>(
+      find.descendant(
+        of: find.text('Navigation'),
+        matching: find.byType(RichText),
+      ),
     );
+    expect(heading.text.style?.letterSpacing, letterSpacing);
+    await tester.tap(find.byKey(_closeKey));
     await tester.pumpAndSettle();
     expect(find.byKey(_panelKey), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());

@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:router_observer/src/events.dart';
 import 'package:router_observer/src/observer.dart';
 import 'package:router_observer/src/route_info.dart';
+import 'package:router_observer/src/sdk_material.dart' as sdk;
 
 /// An in-app navigation inspector: a draggable bubble that expands into a
 /// live event timeline plus the current route stack of every observer.
@@ -57,6 +58,7 @@ class _NavDebugOverlayState extends State<NavDebugOverlay> {
   final List<StreamSubscription<NavEvent>> _subscriptions =
       <StreamSubscription<NavEvent>>[];
   bool _open = false;
+  int _stackBuild = 0;
   Offset? _bubbleOffset;
 
   bool get _enabled => widget.enabled ?? kDebugMode;
@@ -188,13 +190,26 @@ class _NavDebugOverlayState extends State<NavDebugOverlay> {
   }
 
   Widget _buildPanel(BuildContext context) {
+    // Each Material library looks up its own inherited theme. Select the
+    // nearest one so the inspector keeps the app's fonts and control styles.
+    // With no Material theme, SDK Material also inherits an SDK Cupertino theme.
+    var useSdkTheme = true;
+    context.visitAncestorElements((element) {
+      if (element.widget is Theme) {
+        useSdkTheme = false;
+        return false;
+      }
+      return element.widget is! sdk.Theme;
+    });
+    final surface = useSdkTheme ? sdk.Material.new : Material.new;
+    final divider = useSdkTheme ? sdk.Divider.new : Divider.new;
     return Positioned.fill(
       child: ColoredBox(
         color: Colors.black54,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Material(
+            child: surface(
               key: const ValueKey<String>('nav_debug_overlay_panel'),
               color: const Color(0xFF263238),
               borderRadius: BorderRadius.circular(12),
@@ -202,9 +217,9 @@ class _NavDebugOverlayState extends State<NavDebugOverlay> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _buildHeader(),
+                  _buildHeader(useSdkTheme: useSdkTheme),
                   _buildStacks(),
-                  const Divider(height: 1, color: Colors.white24),
+                  divider(height: 1, color: Colors.white24),
                   Expanded(child: _buildTimeline()),
                 ],
               ),
@@ -215,7 +230,8 @@ class _NavDebugOverlayState extends State<NavDebugOverlay> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader({required bool useSdkTheme}) {
+    final iconButton = useSdkTheme ? sdk.IconButton.new : IconButton.new;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
       child: Row(
@@ -232,11 +248,11 @@ class _NavDebugOverlayState extends State<NavDebugOverlay> {
           ),
           // No tooltips here: the overlay lives above the Navigator, where
           // no Overlay widget exists to host them.
-          IconButton(
+          iconButton(
             icon: const Icon(Icons.delete_outline, color: Colors.white70),
             onPressed: () => setState(_events.clear),
           ),
-          IconButton(
+          iconButton(
             key: const ValueKey<String>('nav_debug_overlay_close'),
             icon: const Icon(Icons.close, color: Colors.white70),
             onPressed: () => setState(() => _open = false),
@@ -246,7 +262,28 @@ class _NavDebugOverlayState extends State<NavDebugOverlay> {
     );
   }
 
+  void _watchNavigatorAttachments() {
+    // Flutter detaches observers during frame finalization without emitting a
+    // navigation event. Check after frames the app already renders while the
+    // panel is visible, and request a rebuild only when an attachment changes.
+    final build = ++_stackBuild;
+    final displayed = {for (final o in widget.observers) o: o.navigator};
+    void check(Duration _) {
+      if (!mounted || !_enabled || !_open || build != _stackBuild) return;
+      if (displayed.entries.any(
+        (entry) => entry.key.navigator != entry.value,
+      )) {
+        setState(() {});
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback(check);
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback(check);
+  }
+
   Widget _buildStacks() {
+    _watchNavigatorAttachments();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Column(

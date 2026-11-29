@@ -1,10 +1,8 @@
 // Demonstrates every router_observer feature: console logging, breadcrumbs,
 // screen tracking, nested navigators with shared listeners, popup routes,
 // and the in-app debug overlay.
-//
-// ignore_for_file: public_member_api_docs
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:router_observer/router_observer.dart';
 
 // Shared listeners: one instance covers every navigator; events carry the
